@@ -1,0 +1,26 @@
+version: "3.9"
+services:
+  db:
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: biisvar
+      POSTGRES_PASSWORD: biisvar
+      POSTGRES_DB: biisvar
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+  app:
+    build: .
+    command: ["pnpm","start"]
+    environment:
+      - DATABASE_URL=postgresql://biisvar:biisvar@db:5432/biisvar?schema=public
+      - NEXT_PUBLIC_APP_URL=http://localhost:3000
+      - JWT_SECRET=change-me
+    ports:
+      - "3000:3000"
+    depends_on:
+      - db
+volumes:
+  pgdata: {}

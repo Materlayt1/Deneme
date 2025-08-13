@@ -1,0 +1,85 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String?
+  email     String   @unique
+  phone     String?  @unique
+  role      Role     @default(USER)
+  listings  Listing[]        @relation("UserListings")
+  applications Application[] @relation("UserApplications")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([role, createdAt])
+}
+
+model Listing {
+  id                   String   @id @default(cuid())
+  title                String
+  slug                 String   @unique
+  description          String
+  category             String
+  city                 String
+  salaryMin            Int?
+  salaryMax            Int?
+  ownerId              String
+  owner                User     @relation("UserListings", fields: [ownerId], references: [id], onDelete: Cascade)
+  owner_contact_email  String
+  owner_contact_phone  String
+  status               ListingStatus @default(DRAFT)
+  applications         Application[]
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@index([category, city, createdAt])
+  @@index([status, createdAt])
+}
+
+model Application {
+  id           String   @id @default(cuid())
+  listingId    String
+  listing      Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  applicantId  String
+  applicant    User     @relation("UserApplications", fields: [applicantId], references: [id], onDelete: Cascade)
+  message      String
+  cvUrl        String?
+  status       ApplicationStatus @default(SUBMITTED)
+  createdAt    DateTime @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  action    String
+  entity    String
+  entityId  String
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId, createdAt])
+}
+
+enum Role {
+  ADMIN
+  USER
+}
+
+enum ListingStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum ApplicationStatus {
+  SUBMITTED
+  REVIEWED
+  ACCEPTED
+  REJECTED
+}
